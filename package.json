@@ -1,7 +1,7 @@
 {
-  "name": "advent-of-0g-starter",
+  "name": "whylog-advent-of-0g",
   "version": "1.0.0",
-  "description": "Starter kit for Advent of 0G: a command line agent on 0GM-2.0 that you extend over 7 doors.",
+  "description": "WhyLog: a blame-anchored git guard on 0GM-2.0 that quotes back why an old bug fix exists before you delete it.",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -12,6 +12,7 @@
     "chat": "tsx src/chat.ts",
     "save": "tsx src/save.ts",
     "ask": "tsx src/ask.ts",
+    "check": "tsx src/check.ts",
     "tool": "tsx src/tool.ts",
     "clear": "tsx src/clear.ts",
     "typecheck": "tsc --noEmit",

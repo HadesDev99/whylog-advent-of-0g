@@ -1,136 +1,62 @@
-# Advent of 0G starter kit
+# WhyLog (Advent of 0G)
 
-A tiny command line agent on [0GM-2.0](https://pc.0g.ai/models/0gm-2.0) that you grow over the 7 doors of
-[Advent of 0G](https://advent.0g.ai). TypeScript, Node 22 or newer, the official `openai` package.
+**WhyLog: when your AI agent deletes an old bug fix, 0GM-2.0 quotes back, verbatim and dated, why that line exists.**
 
-0GM-2.0 stores your conversation history inside the model and recalls it across sessions, quoting the original
-messages instead of a summary. Each account can hold up to 120M tokens of memory.
+Built on [0GM-2.0](https://pc.0g.ai/models/0gm-2.0) for [Advent of 0G](https://advent.0g.ai) (Request 01: *A coding agent that remembers why*).
 
-## Set up
+## How It Works
+
+`git blame` already knows *which* commit added a line, fast and locally. What Git rarely captures is the debugging conversation outside the commit message: *why* that workaround existed in the first place.
+
+`WhyLog` splits the job cleanly:
+
+1. **Deterministic local filter (`git diff --unified=0` + `git blame`):** Finds deleted lines whose originating commit matches `fix`, `revert`, `workaround`, `hack`, `guard`, `hotfix`, or `regression`. Harmless diffs finish instantly with **0 API calls**.
+2. **One focused `0GM-2.0` lookup per hunk (max 3):** Sends one specific question per risky hunk (free memory read, carrying `X-0G-Source-Id: advent-of-0g`) asking for prior chat/session context beyond the commit subject.
+3. **Local quote verification (`VERIFIED` vs `UNVERIFIED`):** Cross-checks every returned quote verbatim against local `data/log.jsonl` (and rejects echoed commit subjects). When nothing matches, it prints `NO MATCH (memory snapshot: <date>)` rather than falsely claiming `CLEAN`.
+
+## Setup
+
+Requires Node 22 or newer and an API key from [pc.0g.ai](https://pc.0g.ai/dashboard/api-keys).
 
 ```sh
-git clone https://github.com/0gfoundation/advent-of-0g-starter
-cd advent-of-0g-starter
 npm install
-cp .env.example .env   # then paste your key: ZG_API_KEY=...
-npm run chat
+cp .env.example .env   # paste ZG_API_KEY=...
+npm test
+npm run typecheck
 ```
 
-Create your API key at [pc.0g.ai](https://pc.0g.ai/dashboard/api-keys) on the same account you claimed your calendar
-with. That is where your compute credit on pc.0g.ai lands.
+## Commands
 
-### Keep the campaign header
+| Command | Purpose |
+| :--- | :--- |
+| `npm run chat` | Streamed chat with `WhyLog` (Doors I and II). Appends every turn to `data/log.jsonl`. Supports `/stats` and `/exit`. |
+| `npm run save -- --with <files...>` | Sends one multi-turn save call over 65,536 tokens to write a memory snapshot to `0GM-2.0` (Door III). |
+| `npm run ask -- "question"` | Fresh call with no chat history to test verbatim recall (Door IV and January candles). |
+| `npm run check [-- --base HEAD]` | Blame-anchored diff guard on staged changes (or against `--base <ref>`). |
+| `npm run tool` | Door VI agent with `check_removal`, `read_git_log`, and `add_to_gift_list` function tools. |
+| `npm run clear` | Confirmation-gated account memory wipe (`<<MSA_CLEAR_MEMORY>>`). |
+| `npm test` | Offline unit tests using temporary Git repos and mocked HTTP (0 API calls). |
+| `npm run typecheck` | Strict TypeScript check (`tsc --noEmit`). |
 
-Every request sends the header `X-0G-Source-Id` with the `sourceId` from `agent.config.json` (`advent-of-0g`). It is
-set once, as `defaultHeaders` on the client in `src/lib/client.ts`. **Never remove it or change the `sourceId`: that
-header is how your doors get stamped.** If you write your own client, send the same header.
+### Optional Pre-Push Snippet
 
-## The doors
-
-### I. The Mailroom
+Because each `0GM-2.0` lookup takes several seconds, `npm run check` is best run on demand, via the Door VI `check_removal` tool, or as an advisory `pre-push` hook:
 
 ```sh
-npm run chat
+# .git/hooks/pre-push
+npm run check -- --base origin/main || true
 ```
 
-Name your agent in `agent.config.json` (it starts as Comet), then write it a letter: your Christmas wish and three
-things about you. Every turn is appended to `data/log.jsonl`. Keep it: Door III saves it.
+## Recall Benchmark (Door IV, 26 to 27 Dec)
 
-### II. The Toy Factory
+Measured results (5 known recall questions, hit rate, and lookup latency) will be recorded here after the live Door III save on 26 Dec 2026.
 
-```sh
-npm run chat
-```
+## Honest Limits and Privacy
 
-Make `src/chat.ts` yours: a new system prompt, a new feature, your own name for it. Have a real conversation of at
-least 5 messages from your own code, and check that `data/log.jsonl` grows with every turn.
+* **Memory is a dated snapshot:** `0GM-2.0` writes memory only when a single multi-turn call passes 65,536 tokens. `WhyLog` checks against the latest saved snapshot plus any `0gm-memory` sessions saved on the same account; new chats or commits after the last save are not visible until saved again.
+* **Public repos only unless you accept remote storage:** Do not run `0gm-memory` (Door V) or save private repository context unless you accept that content living in 0G remote memory for 30 days.
+* **Secrets stay local:** `.env` and `data/` are gitignored, and `read_git_log` omits author email addresses.
 
-### III. The Library
-
-```sh
-npm run save -- --with notes.md
-# No long notes? Use both sample stories
-npm run save -- --with samples/a-christmas-carol.txt samples/the-cricket-on-the-hearth.txt
-```
-
-0GM-2.0 writes memory when one multi-turn call passes 65,536 tokens. `npm run save` builds that one call from
-`data/log.jsonl` plus your files, split into parts of about 4,000 tokens. It shows the estimated tokens and cost and asks
-before it sends. It never sends under 66,000 estimated tokens, and tells you how many more you need. One sample
-alone (about 40,000 tokens) is too short, so use both; if a save is still short, it offers to add
-`samples/the-cricket-on-the-hearth.txt`. The samples are optional: your own notes make
-a better memory. Each save is recorded in `data/saves.jsonl`.
-
-### IV. The Whispering Gallery
-
-```sh
-npm run ask -- "What was my Christmas wish?"
-```
-
-A fresh call with no history, only your question. It prints the answer and how long it took. Lookups take seconds on a
-small memory and longer on a big one. Then ask two more specific questions, one at a time. Run it after your Door III
-save.
-
-### V. The Workbench
-
-```sh
-uv tool install 0gm-memory
-export ZGM_MEMORY_KEY=<your API key>
-claude mcp add 0gm-memory -e ZGM_MEMORY_KEY="$ZGM_MEMORY_KEY" -- 0gm-memory serve
-0gm-memory save --claude
-0gm-memory ask "why did we choose this database?"
-
-# 0gm-memory does not send the campaign header, so also run once today:
-npm run ask -- "what did I save today?"
-```
-
-[0gm-memory](https://github.com/0gfoundation/0gm-memory) gives Claude Code, Codex, OpenCode and Hermes Agent long-term
-memory on 0GM-2.0. A save needs about 70K tokens of sessions. Setup for each agent is in its README.
-
-### VI. The Reindeer Stables
-
-```sh
-npm run tool
-```
-
-`src/tool.ts` gives the model one function tool, `add_to_gift_list`, stored in `data/gifts.json`, and a loop that runs
-the tool and sends the result back. Then write your own tool: add it to the `tools` array and to `runTool`, and ask
-something that makes your agent call it.
-
-### VII. The Sleigh Launch
-
-```sh
-git push
-```
-
-Push your repo (or deploy your app) and paste the link in the Door VII form on [advent.0g.ai](https://advent.0g.ai).
-Then ask your Door IV question one more time with `npm run ask` and share your Memory Card.
-
-## All commands
-
-| Command | What it does |
-|---|---|
-| `npm run chat` | Streamed multi-turn chat. Every turn is appended to `data/log.jsonl` |
-| `npm run save -- --with <files...>` | One multi-turn call from your log plus files, to write memory |
-| `npm run ask -- "question"` | A fresh call with no history |
-| `npm run tool` | The `add_to_gift_list` function tool example |
-| `npm run clear` | Asks to confirm, then sends `<<MSA_CLEAR_MEMORY>>` |
-| `npm test` | Offline unit tests. No API calls |
-| `npm run typecheck` | TypeScript check |
-
-## Good to know
-
-- **Memory belongs to your account.** Each account has its own memory, and nothing in it is shared with another
-  account. Everything saved under an account can turn up in its answers, so keep one account per project.
-- **Anyone chatting with your agent writes into it.** Memory is written from what is said to the model with your key.
-- **Unused memory expires after 30 days.** Any model use within 30 days renews it to a full 30 days.
-- **Recall is strong but not complete.** Ask one specific question at a time.
-- **Clearing.** `npm run clear` sends `<<MSA_CLEAR_MEMORY>>` as the whole message, which deletes all memory saved under
-  that account.
-- **Prices.** Memory is billed separately from inference: you pay to write it and to keep it, and reading it back is
-  free. `prices.json` holds the prices `npm run save` uses for its estimate. Update it from
-  [pc.0g.ai/models/0gm-2.0](https://pc.0g.ai/models/0gm-2.0).
-- `.env` and `data/` are gitignored, so your key and your chat log stay out of your repo.
-
-## Licence
+## License
 
 [MIT](LICENSE)

@@ -128,6 +128,22 @@ describe("git-guard local blame filter", () => {
     const repo = makeTempRepo();
     assert.throws(() => findRiskyRemovals(repo, { base: "--output=/tmp/pwn" }), /Invalid git ref/);
   });
+
+  it("catches deleted fix lines in non-ASCII filenames without quotepath escaping", () => {
+    const repo = makeTempRepo();
+    const utf8File = "ghi-chú.ts";
+    writeFileSync(join(repo, utf8File), "export const keepGuard = true;\n");
+    git(repo, ["add", utf8File]);
+    git(repo, ["commit", "-q", "-m", "fix: preserve utf8 guard"]);
+
+    writeFileSync(join(repo, utf8File), "");
+    git(repo, ["add", utf8File]);
+
+    const scan = findRiskyRemovals(repo);
+    assert.equal(scan.targets.length, 1);
+    assert.equal(scan.targets[0]?.file, utf8File);
+    assert.equal(scan.targets[0]?.commit.summary, "fix: preserve utf8 guard");
+  });
 });
 
 describe("quote verification and checkRemovals", () => {

@@ -8,6 +8,7 @@ import { MODEL } from "./client.js";
 import { LOG_PATH, SAVES_PATH, readLog } from "./log.js";
 
 const GIT_MAX_BUFFER = 64 * 1024 * 1024;
+const GIT_SAFE_FLAGS = ["-c", "core.quotepath=false"];
 const LOCKFILES = new Set(["package-lock.json", "pnpm-lock.yaml", "yarn.lock", "uv.lock", "Cargo.lock", "poetry.lock"]);
 const FIX_REVERT_RE = /\b(fix|fixes|fixed|revert|reverts|reverted|workaround|hack|guard|hotfix|regression)\b/i;
 
@@ -36,7 +37,12 @@ export type GuardFinding = {
 export type CheckReport = { scan: RemovalScan; apiCalls: number; snapshotDate: string; findings: GuardFinding[] };
 
 const runGit = (args: string[], cwd: string) =>
-  execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: GIT_MAX_BUFFER, stdio: ["ignore", "pipe", "pipe"] });
+  execFileSync("git", [...GIT_SAFE_FLAGS, ...args], {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: GIT_MAX_BUFFER,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
 
 export const isFixOrRevert = (summary: string) => FIX_REVERT_RE.test(summary);
 

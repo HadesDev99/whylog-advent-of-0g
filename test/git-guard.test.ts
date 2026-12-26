@@ -203,6 +203,31 @@ describe("quote verification and checkRemovals", () => {
     assert.equal(report.findings[0]?.verification, "VERIFIED");
     assert.match(formatCheckReport(report), /WARN \[VERIFIED\] http\.ts/);
   });
+
+  it("parses fenced JSON cleanly even when the model appends trailing prose", async () => {
+    const repo = makeTempRepo();
+    writeFileSync(join(repo, "http.ts"), "export const timeoutMs = 5000;\nexport const backoffMs = 1500;\n");
+    git(repo, ["add", "http.ts"]);
+    git(repo, ["commit", "-q", "-m", "fix: backoff guard"]);
+
+    writeFileSync(join(repo, "http.ts"), "export const timeoutMs = 5000;\n");
+    git(repo, ["add", "http.ts"]);
+
+    const seen: Headers[] = [];
+    const client = makeMockClient(
+      '```json\n{"found": false, "quote": "", "date": "", "why": ""}\n```\n\nNo past conversation matched.',
+      seen,
+    );
+    const report = await checkRemovals(client, {
+      repoPath: repo,
+      logPath: join(repo, "missing.jsonl"),
+      corpusPaths: [],
+      savesPath: join(repo, "missing-saves.jsonl"),
+    });
+
+    assert.equal(report.apiCalls, 1);
+    assert.equal(report.findings[0]?.status, "NO_MATCH");
+  });
 });
 
 describe("Door VI tools", () => {

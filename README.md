@@ -47,9 +47,18 @@ Because each `0GM-2.0` lookup takes several seconds, `npm run check` is best run
 npm run check -- --base origin/main || true
 ```
 
-## Recall Benchmark (Door IV, 26 to 27 Dec)
+## Live Demo Output (26 Dec 2026, 91,464-Token Memory Snapshot)
 
-Measured results (5 known recall questions, hit rate, and lookup latency) will be recorded here after the live Door III save on 26 Dec 2026.
+After saving Door I/II logs plus notes to `0GM-2.0` (`npm run save`, 15.7s, 91,464 `memory_write_tokens`), staging a deletion of `GIT_SAFE_FLAGS` (`core.quotepath=false`) from commit `852ade5` and running `npm run check` produced:
+
+```text
+WARN [VERIFIED] src/lib/git-guard.ts (blame 852ade5, 2026-12-25: "fix: disable git quotepath so non-ASCII paths are not dropped") (7.3s)
+  Why: Git's default quotepath behavior octal-escapes non-ASCII filenames, breaking the --- a/ prefix check and causing deleted bug fixes to disappear silently.
+  Quote (2026-12-25): "on Vietnamese and UTF-8 repos on macOS, git diff octal-escapes non-ASCII filenames inside double quotes like "a/ghi-ch\303\272.ts", which silently breaks our --- a/ prefix check so deleted bug fixes vanish without warning."
+Done: 1 0GM-2.0 lookup(s).
+```
+
+Additional 5-question Door IV recall benchmark results will be added on 27 Dec 2026.
 
 ## Honest Limits and Privacy
 

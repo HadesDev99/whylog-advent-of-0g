@@ -222,9 +222,10 @@ export async function checkRemovals(
     });
     const seconds = (Date.now() - t0) / 1000;
     const raw = res.choices[0]?.message?.content ?? "";
+    const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(raw)?.[1];
     let parsed: { found?: boolean; quote?: string; date?: string; why?: string } | null = null;
     try {
-      parsed = JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, ""));
+      parsed = JSON.parse((fenced ?? raw).trim());
     } catch {
       parsed = null;
     }

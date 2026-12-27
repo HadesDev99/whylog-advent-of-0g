@@ -58,7 +58,19 @@ WARN [VERIFIED] src/lib/git-guard.ts (blame 852ade5, 2026-12-25: "fix: disable g
 Done: 1 0GM-2.0 lookup(s).
 ```
 
-Additional 5-question Door IV recall benchmark results will be added on 27 Dec 2026.
+## Recall Benchmark (27 Dec 2026, Fresh `npm run ask` Calls)
+
+Measured with 5 fresh no-history `npm run ask` calls against the 91,464-token `0GM-2.0` memory snapshot (average latency **4.2s**, **5/5** verbatim hits):
+
+| # | Specific question | Verbatim recall | Latency |
+| :--- | :--- | :--- | :--- |
+| 1 | Christmas wish (Door I letter) | Hit (`"a calm, bug-free week"`) | 2.0s |
+| 2 | Three facts about the builder (Door I) | Hit (full sentence word for word) | 4.0s |
+| 3 | Why `-c core.quotepath=false` was added in `852ade5` (Door II) | Hit (exact macOS UTF-8 octal-escape quote) | 6.1s |
+| 4 | Why `findRiskyRemovals` rejects flag-like refs (Door II) | Hit (exact Door VI argument injection quote) | 3.7s |
+| 5 | Why `src/save.ts` keeps `maxRetries` at 0 (Door II) | Hit (exact double-write/billing quote) | 5.4s |
+
+**Real-world observation:** All 5 quotes matched verbatim, while timestamp conversion in Q3 drifted when the model converted Unix timestamp `1798272662` (`2026-12-26 UTC`) in prose. Anchoring commit dates locally via `git blame` and verifying quotes against `data/log.jsonl` removes that drift.
 
 ## Honest Limits and Privacy
 

@@ -72,6 +72,11 @@ Measured with 5 fresh no-history `npm run ask` calls against the 91,464-token `0
 
 **Real-world observation:** All 5 quotes matched verbatim, while timestamp conversion in Q3 drifted when the model converted Unix timestamp `1798272662` (`2026-12-26 UTC`) in prose. Anchoring commit dates locally via `git blame` and verifying quotes against `data/log.jsonl` removes that drift.
 
+## Door V and VI Integration Verified
+
+* **Door V (`0gm-memory` MCP, 28 Dec):** Connected `0gm-memory` (`0.1.1`) locally to Claude Code and Codex CLI inside this public repo only; both retrieved the exact verbatim rationale for commit `852ade5` from the shared `0GM-2.0` memory wallet.
+* **Door VI (`npm run tool`, 29 Dec):** Prompting WhyLog to inspect a staged deletion of commit `852ade5` triggered both `check_removal` (`WARN [VERIFIED]` in 7.8s with verbatim quote) and `read_git_log` (recent commit list without author emails) via OpenAI-compatible function calling.
+
 ## Honest Limits and Privacy
 
 * **Memory is a dated snapshot:** `0GM-2.0` writes memory only when a single multi-turn call passes 65,536 tokens. `WhyLog` checks against the latest saved snapshot plus any `0gm-memory` sessions saved on the same account; new chats or commits after the last save are not visible until saved again.
